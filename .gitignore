@@ -1,0 +1,5 @@
+__pycache__
+.vscode
+build
+particle_technology.egg-info
+pythonscripts.egg-info

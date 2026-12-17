@@ -1,0 +1,481 @@
+import matplotlib.pyplot as plt
+import numpy as np
+import math
+import sys
+import os
+import glob
+from scipy import optimize
+from scipy.optimize import curve_fit, fsolve
+
+import scipy
+import matplotlib.pyplot as plt
+
+elementary_charge = 1.602176633e-19
+air_viscosity = 1.72e-5
+boltzmann = 1.38e-23
+epsilon_0 = 8.85e-12
+
+
+
+#FUNCTION LIST
+#A
+#B
+#C
+
+def calculate_diameter_from_mobility(mobility, d0 = 14e-9, xtol=1e-12, disp=0):
+
+    diameter = optimize.fmin(Z, d0, args=(mobility,), xtol = 1e-12, disp=0)[0]
+    return diameter
+
+
+def calculate_mobility_from_voltage(voltage, sheathflow, DMAType = "3085"):
+
+    radius1 = get_radius1(DMAType)
+    radius2 = get_radius2(DMAType)
+    slitdistance = get_slitdistance(DMAType)
+
+    return sheathflow/(2*math.pi*voltage*slitdistance)*math.log(radius2/radius1)
+    
+
+def calculate_mobility_from_voltage(voltage, sheathflow = 0.00025, DMA="3085"):
+    
+    if(DMA=="3085"):
+        return sheathflow*math.log(1.905/0.937)/(2*math.pi*voltage*0.04987)
+    else:
+        return sheathflow*math.log(1.961/0.937)/(2*math.pi*voltage*0.44369)
+    
+def calculate_scantime_constant(minDiameter, maxDiameter, upscantime):
+
+    return upscantime/math.log(maxDiameter/minDiameter)
+
+def calculate_voltage_from_diameter(diameter, sheathflow = 0.00025, DMA="3085"):
+    if(DMA=="3085"):
+        return diameter*3*air_viscosity*sheathflow*math.log(1.905/0.937)/(2*elementary_charge*0.04987*cunningham_correction(diameter))
+    elif(DMA=="3081"):
+        return diameter*3*air_viscosity*sheathflow*math.log(1.961/0.937)/(2*elementary_charge*0.44369*cunningham_correction(diameter))
+    else:
+        return
+
+def electrical_mobility_from_diameter(diameter, air_viscosity=air_viscosity, number_of_charges=1):
+    
+
+    return number_of_charges * elementary_charge *cunningham_correction(diameter) / (3 * np.pi * air_viscosity * diameter)
+
+def calculate_voltage_from_time(measurementTime,
+                    minVoltage = 16,
+                    maxVoltage = 10000,
+                    upscantime=120,
+                    DMA="3085"):
+    
+        if(DMA=="3085"):
+            deathtime = 0.34
+            residencetime = 0.05
+        else:
+            deathtime = 1.7
+            residencetime = 0.1
+    
+        
+        nom = (measurementTime-deathtime-residencetime)
+        denom = (upscantime-deathtime-residencetime)
+       
+        voltage = minVoltage*(maxVoltage/minVoltage)**(nom/denom)
+     
+        return voltage    
+
+
+def charge_fraction(diameter):
+    a = [-2.3484, 0.6044, 0.4800, 0.0013, -0.1553, 0.0320]
+    exponents = [(a[i] * np.log10(diameter/1e-9) ** i) for i in range(0, len(a))]
+    expo_array = np.array(exponents)
+
+    exponents = sum(expo_array)
+    f_final = 10 ** exponents  
+    return f_final
+
+def cunningham_correction(diameter, meanfreepath = 66*10**(-9)):
+           
+        return (1 + (meanfreepath/diameter)*(2.514+0.8*np.exp(-0.55*diameter/meanfreepath)))
+     
+
+def convertPSD(targetindex, currentindex, xVector, yVector):
+        
+        intervallWidth = [j-i for i,j in zip(xVector, yVector[1:])]
+        qtarget = [(x**(targetindex-currentindex)*q)/()]
+
+
+def charge_equilibrium_rate( bipolar_ion_mobility, bipolar_ion_concentration, t):
+
+    '''Equation for calculation the rate iof of an aerosol to reach Boltzmann equlibrium equation.'''
+
+    return np.exp( - elementary_charge * bipolar_ion_concentration * bipolar_ion_mobility * t / epsilon_0 )
+
+
+
+def calculate_lowerBorder_mobility_from_voltage(voltage, aerosolflow, sheathflow, DMAType = "3085"):
+
+    radius1 = get_radius1(DMAType)
+    radius2 = get_radius2(DMAType)
+    slitdistance = get_slitdistance(DMAType)
+
+    return (1-aerosolflow/sheathflow)*sheathflow/(2*math.pi*voltage*slitdistance)*math.log(radius2/radius1)
+
+def calculate_upperBorder_mobility_from_voltage(voltage, aerosolflow, sheathflow, DMAType = "3085"):
+
+    radius1 = get_radius1(DMAType)
+    radius2 = get_radius2(DMAType)
+    slitdistance = get_slitdistance(DMAType)
+
+    return (1+aerosolflow/sheathflow)*sheathflow/(2*math.pi*voltage*slitdistance)*math.log(radius2/radius1)
+
+#D
+
+def deposition_parameter_diffusion(diameter,
+                            length = 13.97,
+                            temperature=298,
+                            viscosity=17.2*10**(-6),
+                            volumetricFlow=0.000025):
+
+
+    boltzmannconstant = 1.38064852*10**(-23)
+    factor = boltzmannconstant*temperature*length/(3*math.pi*viscosity*volumetricFlow)
+    cunningham = 1 + (66*10**(-9)/diameter)*(2.34+1.05*np.exp(-0.39*diameter/66*10**(-9)))
+        
+    return factor*cunningham/diameter
+
+
+def deposition_parameter_kappa(particle_diameter, 
+            tube_length,
+            particle_charge,
+            tube_radius,
+            gas_velocity,
+            gas_viscosity=18.1e-6):
+    
+    '''Function for calculating the dimensionless parameter for deposition of charged particles in a duct (circular or rectengular)
+    pass all arguments in SI units! 
+    free mean path of 66nm is assumed
+    '''
+
+    nominator = cunningham_correction(particle_diameter) * tube_length * particle_charge ** 2
+    denominator = 48 * np.pi ** 2 * epsilon_0 * particle_diameter * tube_radius **3 * gas_velocity
+    
+    return nominator / denominator
+
+
+def dummy (x,y):
+
+    return x**2+y**2
+
+def drag_force_stokes(particle_diameter, fluid_velocity, particle_velocity, fluid_viscosity=1.72e-5):
+    
+    return -3 * np.pi * fluid_viscosity * particle_diameter * (particle_velocity - fluid_velocity)/ cunningham_correction(particle_diameter) 
+
+def droplet_evaporation_diffusion(x_droplet, T_droplet, p_droplet, p_ambient, T_ambient, D_v, M, rho_droplet):
+    '''Diffusion controlled evaporation dx/dt'''    
+    '''Returns dx/dt with x beeing the droplet diameter'''
+    fac = 4 * D_v * M / (rho_droplet * 8.314)
+    
+    return fac / x_droplet * (p_ambient / T_ambient - p_droplet / T_droplet) * fuchs_correction_diffusion(x_droplet)
+
+
+#E
+
+def evaporation_dx(molecularMass, vapourpressure, kelvineffect, density, temperature, dt):
+
+    '''Free molecular evaporation giving the change of diameter for time step dt'''
+
+    nom = 2 * molecularMass * vapourpressure * kelvineffect
+    denom = density * (2 * np.pi * molecularMass * 1.38064852e-23 * temperature) ** (1/2)
+    
+
+    return -nom/denom*dt
+
+def evaporation_fm_dndt(temperature, p_d, p_ambient, droplet_diameter, molecular_mass, condensation_coefficient=1.0):
+
+    '''Free molecular evaporation giving the net rate of arrival of molecules (#/s) for time step dt'''
+
+    nominator = np.pi * droplet_diameter ** 2 * condensation_coefficient * (p_ambient - p_d)
+    denominator = ( 2 * np.pi * molecular_mass * boltzmann * temperature) ** 0.5
+
+    return nominator / denominator
+
+#F
+
+def fuchs_correction_diffusion(diameter, lambda_air = 66e-9):
+    
+    return ( 2 * lambda_air + diameter) / ( diameter + 5.33 * (lambda_air ** 2/ diameter) + 3.42 * lambda_air)   
+   
+
+def fillSpectra(spectra):
+    maxElements = 0
+    for i in spectra:
+        if(len(i)>maxElements):
+            maxElements = len(i) - 1
+    
+    filledSpectra = []
+    for i in spectra:
+        for j in range(len(i)-1, maxElements):
+            i.append(0)
+        filledSpectra.append(i)
+        
+    return filledSpectra
+
+
+
+def fuchs_correction(diameter, freemeanpath = 66e-9):
+    knudsen_number = 2 * freemeanpath / diameter
+    return (1.33 * knudsen_number * (1 + knudsen_number)) / (1 + 1.71 * knudsen_number + 1.33 * knudsen_number ** 2)
+
+#G
+
+def get_slitdistance(DMAType):
+    
+    if(DMAType == "3085"):
+        slitdistance = 0.04987
+    else:
+        slitdistance = 0.44369
+
+    return slitdistance
+
+def get_radius1(DMAType):
+    
+    if(DMAType == "3085"):
+        radius1 = 0.00937
+    else:
+        radius1 = 0.00937
+    return radius1
+
+def get_radius2(DMAType):
+
+    if(DMAType == "3085"):
+        radius2 = 0.01905
+    else:
+        radius2 = 0.01961
+    return radius2
+
+
+
+def get_timeacrossDMA(DMAType, sheathflow):
+
+       
+    if(DMAType == "3085"):
+        radius1 = 0.00937
+        radius2 = 0.01905
+        slitdistance = 0.04987
+    else:
+        radius1 = 0.00937
+        radius2 = 0.01961
+        slitdistance = 0.44369
+
+    timeacrossDMA = (radius2-radius1)**2*np.pi*slitdistance/sheathflow #t_tf
+    return timeacrossDMA
+
+
+#I
+  
+def interpolateDiameter(xVector, yVector, numberOfPoints = 97):
+    x_interpolated = np.logspace(math.log10(xVector[0]), math.log10(xVector[len(xVector)-1]), numberOfPoints)
+    print(len(xVector), len(x_interpolated), len(yVector))
+    return scipy.interpolate.interp1d(xVector,yVector, fill_value = "extrapolate")(x_interpolated)
+
+#J    
+#K
+
+def kelvin_effect(temperature, diameter, surfaceTension, molarMass, density):
+    return np.exp(4*surfaceTension*molarMass/(density*8.314*temperature*diameter))
+
+
+#L
+#M
+#N
+
+#O
+
+def Ohnesorge(nozze_diameter, surface_tension = 0.072, density = 1000, viscosity = 0.001):
+
+    return viscosity / (surface_tension * density * nozze_diameter) ** 0.5
+
+
+#P
+    
+def penetration_diffusion(diameter,
+                            length = 13.97,
+                            temperature=298,
+                            viscosity=17.2*10**(-6),
+                            volumetricFlow=0.000025):
+
+
+    boltzmannconstant = 1.38064852*10**(-23)
+    factor = boltzmannconstant*temperature*length/(3*math.pi*viscosity*volumetricFlow)
+    cunningham = 1 + (66*10**(-9)/diameter)*(2.34+1.05*np.exp(-0.39*diameter/66*10**(-9)))
+    dispParameter = factor*cunningham/diameter
+
+    if(dispParameter < 0.009):
+        return 1-5.5*dispParameter**(2/3)+3.77*dispParameter
+    else:
+        return 0.819*math.exp(-11.5*dispParameter)+0.0975*math.exp(-70.1*dispParameter)
+ 
+
+def penetration_space_charge(particle_concentration, tube_radius, kappa):
+    '''
+    Calculates the penetration of charged particles which will deposit due to space charge.
+    particle_concentration: number particle concentration in #/m³
+    tube_radius: Radius of a circular tube in m
+    kappa: Dimensionless deposition parameter for charged particles in tubes. Use the kappa function of this module.
+    '''
+
+    return 1 - (particle_concentration * tube_radius ** 3 * 4 * kappa) / (1 + particle_concentration * tube_radius ** 3 * 4 * kappa)
+
+def penetration_image_charge(kappa):
+    '''
+    Calculates the penetration of charged particles which will deposit due to image charge.
+    kappa: Dimensionless deposition parameter for charged particles in tubes. Use the kappa function of this module.
+    '''
+
+    return 1 - (1-np.exp(-4 * kappa ** (1/(2*1.74)) ) ) ** (1/1.74)
+
+#Q
+
+#R
+
+def rayleigh_limit(diameter, gamma = 0.072):
+    return np.pi * ( 8 * gamma * 8.85e-12 * diameter ** 3) **0.5
+
+
+
+def refineSMPSSpectra(spectra):
+    refinedSpectra = []
+    for j in spectra:
+        if(j.find("OK") == -1 and j.find("-1") == -1 and j.find("-") == -1):
+            j.replace("-1","")
+            j.replace("-","")
+            refinedSpectra.append(j)
+                
+    return refinedSpectra
+ 
+
+def Reynolds(v, diameter, fluid_density=1.2, air_viscosity=1.72e-5):
+    return fluid_density * v * diameter / air_viscosity
+
+#S
+def solve_temperature_depression(                                
+                                diffusion_coefficient,
+                                molar_mass,
+                                enthalpy_of_vaporization,
+                                heat_conductivity,
+                                p_ambient,
+                                T_ambient,
+                                droplet_size,
+                                surface_tension,
+                                density,
+                                A=5.40221,
+                                B=1838.675,
+                                C=-31.737,
+                                T_initial_guess = 290):
+    def func(T):
+            
+            return T - T_ambient - temperature_depression(T,
+                                                        vapour_pressure(T, A, B, C),
+                                                        p_ambient,
+                                                        T_ambient,
+                                                        diffusion_coefficient,
+                                                        molar_mass,
+                                                        enthalpy_of_vaporization,
+                                                        heat_conductivity = heat_conductivity,
+                                                        droplet_size=droplet_size,
+                                                        surfaceTension=surface_tension,
+                                                        density=density
+                                                        )
+
+    T_initial_guess = 290
+    T_droplet = fsolve(func, T_initial_guess)[0]
+    return T_droplet
+
+
+#T
+def temperature_depression(T_droplet,
+                           p_droplet,
+                           p_ambient,
+                           T_ambient,
+                           diffusion_coefficient,
+                           molar_mass,
+                           enthalpy_of_vaporization,
+                           heat_conductivity,
+                           droplet_size,
+                           surfaceTension,
+                           density):
+    
+    fac = (diffusion_coefficient * molar_mass / ( heat_conductivity * 8.314) )
+    
+    K = kelvin_effect(T_droplet, droplet_size, surfaceTension, molar_mass, density)
+    return fac * enthalpy_of_vaporization * (p_droplet * K / T_droplet - p_ambient / T_ambient)
+
+#U
+
+#V
+
+def vapour_pressure(T, A, B, C):
+    return 10 ** (A - B / (T + C))* 1e5
+
+
+#W
+
+def Weber(velocity, nozzel_diameter, density = 1000, surface_tension = 0.072):
+    
+    return velocity ** 2 * nozzel_diameter * density / surface_tension
+
+
+#X
+#Y
+
+#Z
+
+def Z(d,z):
+    e0 = 1.602176634*10**(-19)
+    mu = 17.2*10**(-6)
+    n = 1
+    
+    fac = n*e0/(3*math.pi*mu) 
+    return  ((fac*cunningham_correction(d)/d)-z)**2
+    
+  
+
+
+def main():
+
+    print("Aerosol script testing:")
+
+    print("Tesing slip correction:")
+    print("Cunningham correction for 1 µm particle is 1.15.")
+    cunHam = cunningham_correction(1e-6)
+    print(f"Calculated Cunningham correction for 1µm is {cunHam}")
+    print("="*80)
+    print(f"Testing drage for Stokes region based on example found in Hinds(1999) p. 48...")
+    xp = 2.5e-6 #m
+    air_viscosity = 1.81e-5 #Pas
+    settling_velocity = 9.8e-4 #m/s
+    F_d_stokes = drag_force_stokes(xp, 0, particle_velocity=settling_velocity, fluid_viscosity=air_viscosity)
+    F_d_stokes_Hinds = -4.18e-13 #N
+    deviation = (1-F_d_stokes/F_d_stokes_Hinds)*100
+    
+    print(f"Drag force on particle with...")
+    print(f"Particle diameter\t\t\t=\t{xp*1e6:.2f}\tµm")
+    print(f"Cunningham correction:\t\t\t=\t{cunningham_correction(xp):.2f}\t-")
+    print(f"Air viscosity\t\t\t\t=\t{air_viscosity*1e6:.2f}\tµPas")
+    print(f"(relative) settling velocity\t\t=\t{settling_velocity*1e3:.2f}\tmm/s")
+    print(f"Drag force\t\t\t\t=\t{F_d_stokes*1e12:.2f}\tpN")
+    print(f"Drag force (Hinds,1999)\t\t\t=\t{F_d_stokes_Hinds*1e12:.2f}\tpN")
+    print(f"Deviation\t\t\t\t=\t{deviation:.2f}\t%")    
+    print("="*80)
+    
+    print(f"Ohnesorge number {Ohnesorge(3e-3)}")
+    
+    print("penetration",penetration_diffusion(10e-9, 1, 273, 17.2e-6, 1.0/60000))
+    q = rayleigh_limit(xp)
+    kap = deposition_parameter_kappa(particle_diameter = xp, tube_length=1, particle_charge=q, tube_radius=0.001, gas_velocity=1/60000)
+    print("penetration space charge:", penetration_space_charge(1e7, tube_radius=0.001, kappa=kap))
+    print("penetration image charge:", penetration_image_charge(kappa=kap))
+
+
+if __name__ =='__main__':
+    print("Starting Testing:")
+    main()
