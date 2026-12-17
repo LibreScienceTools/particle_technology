@@ -156,7 +156,7 @@ def deposition_parameter_kappa(particle_diameter,
     '''
 
     nominator = cunningham_correction(particle_diameter) * tube_length * particle_charge ** 2
-    denominator = 48 * np.pi ** 2 * epsilon_0 * particle_diameter * tube_radius **3 * gas_velocity
+    denominator = 48 * np.pi ** 2 * epsilon_0 * gas_viscosity * particle_diameter * tube_radius **3 * gas_velocity 
     
     return nominator / denominator
 
@@ -331,7 +331,7 @@ def penetration_image_charge(kappa):
     kappa: Dimensionless deposition parameter for charged particles in tubes. Use the kappa function of this module.
     '''
 
-    return 1 - (1-np.exp(-4 * kappa ** (1/(2*1.74)) ) ) ** (1/1.74)
+    return 1 - (1-np.exp(-(4 * kappa**0.5 )** (1/(1.74)) ) ) ** (1.74)
 
 #Q
 
