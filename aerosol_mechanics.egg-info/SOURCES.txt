@@ -1,9 +1,0 @@
-__init__.py
-aerosol.py
-setup.py
-./__init__.py
-./aerosol.py
-aerosol_mechanics.egg-info/PKG-INFO
-aerosol_mechanics.egg-info/SOURCES.txt
-aerosol_mechanics.egg-info/dependency_links.txt
-aerosol_mechanics.egg-info/top_level.txt
