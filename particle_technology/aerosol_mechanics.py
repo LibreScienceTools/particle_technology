@@ -2,7 +2,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import math
 
-
+from scipy.interpolate import CubicSpline
 from scipy import optimize
 from scipy.optimize import curve_fit, fsolve
 
@@ -349,6 +349,41 @@ def refineSMPSSpectra(spectra):
 
 
 #S
+
+def Cut_Off_Diameter(nozzle_diameter, 
+                     gas_velocity,
+                     gas_viscosity=18.1e-6,
+                     particle_density=1000):
+    '''
+    Calculated the cut-off particle diameter (x_50) for impactors with circular nozzles meeting the design criteria.
+    The impactor has to meet Re=300...5000 and distance from nozzle exit to collection plate between 1 and 5.
+    
+    For round nozzles and impactors meeting the above stated design criteria, the Stk_50=0.24.
+    
+    Usually, the particle density is assumed to be 1000 kg/m³; hence, x_50 is the aerodynamic diameter.
+    
+    The equation is based on equation 5.24 in Hinds, 1999 (ISBN: 0-471-19410-7)
+    
+    All arguments must be passed in SI units!
+    '''
+
+    Stk_50 = 0.24
+    nominator = 9 * gas_viscosity * nozzle_diameter * Stk_50
+    denominator = particle_density * gas_velocity
+
+    C_C_x_50 = (nominator / denominator) ** 0.5
+
+    # Use interpolation to get x_50
+    x_interp = np.logspace(-9,-5, 1000)
+    slip_correction = cunningham_correction(x_interp)
+    y_interp = x_interp * slip_correction ** 0.5
+
+    x_50 = CubicSpline(y_interp, x_interp)(C_C_x_50)
+
+    return x_50
+
+
+
 def solve_temperature_depression(                                
                                 diffusion_coefficient,
                                 molar_mass,
