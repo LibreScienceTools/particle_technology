@@ -38,19 +38,19 @@ try {
 Write-Host ""
 
 # Check if __init__.py exists, create if not
-$InitFile = Join-Path $ScriptDir "__init__.py"
-if (-Not (Test-Path $InitFile)) {
-    Write-Host "Creating __init__.py..." -ForegroundColor Yellow
-    @"
-# This file makes pythonscripts a proper Python package
-# Individual modules can be imported directly, e.g.:
-# from pythonscripts import openfoam_util
-"@ | Out-File -FilePath $InitFile -Encoding UTF8
-    Write-Host "Created __init__.py" -ForegroundColor Green
-} else {
-    Write-Host "__init__.py already exists" -ForegroundColor Green
-}
-Write-Host ""
+# $InitFile = Join-Path $ScriptDir "__init__.py"
+# if (-Not (Test-Path $InitFile)) {
+#     Write-Host "Creating __init__.py..." -ForegroundColor Yellow
+#     @"
+# # This file makes pythonscripts a proper Python package
+# # Individual modules can be imported directly, e.g.:
+# # from pythonscripts import openfoam_util
+# "@ | Out-File -FilePath $InitFile -Encoding UTF8
+#     Write-Host "Created __init__.py" -ForegroundColor Green
+# } else {
+#     Write-Host "__init__.py already exists" -ForegroundColor Green
+# }
+# Write-Host ""
 
 # Check if setup.py exists
 $SetupFile = Join-Path $ScriptDir "setup.py"

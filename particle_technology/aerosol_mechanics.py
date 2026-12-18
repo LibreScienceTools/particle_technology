@@ -1,14 +1,12 @@
 import matplotlib.pyplot as plt
 import numpy as np
 import math
-import sys
-import os
-import glob
+
+
 from scipy import optimize
 from scipy.optimize import curve_fit, fsolve
 
-import scipy
-import matplotlib.pyplot as plt
+from . import key_figures
 
 elementary_charge = 1.602176633e-19
 air_viscosity = 1.72e-5
