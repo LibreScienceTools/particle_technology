@@ -290,10 +290,6 @@ def kelvin_effect(temperature, diameter, surfaceTension, molarMass, density):
 
 #O
 
-def Ohnesorge(nozze_diameter, surface_tension = 0.072, density = 1000, viscosity = 0.001):
-
-    return viscosity / (surface_tension * density * nozze_diameter) ** 0.5
-
 
 #P
     
@@ -353,8 +349,6 @@ def refineSMPSSpectra(spectra):
     return refinedSpectra
  
 
-def Reynolds(v, diameter, fluid_density=1.2, air_viscosity=1.72e-5):
-    return fluid_density * v * diameter / air_viscosity
 
 #S
 def solve_temperature_depression(                                
@@ -419,9 +413,6 @@ def vapour_pressure(T, A, B, C):
 
 #W
 
-def Weber(velocity, nozzel_diameter, density = 1000, surface_tension = 0.072):
-    
-    return velocity ** 2 * nozzel_diameter * density / surface_tension
 
 
 #X
