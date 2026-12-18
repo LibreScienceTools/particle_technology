@@ -1,14 +1,12 @@
 import matplotlib.pyplot as plt
 import numpy as np
 import math
-import sys
-import os
-import glob
+
+from scipy.interpolate import CubicSpline
 from scipy import optimize
 from scipy.optimize import curve_fit, fsolve
 
-import scipy
-import matplotlib.pyplot as plt
+from . import key_figures
 
 elementary_charge = 1.602176633e-19
 air_viscosity = 1.72e-5
@@ -290,10 +288,6 @@ def kelvin_effect(temperature, diameter, surfaceTension, molarMass, density):
 
 #O
 
-def Ohnesorge(nozze_diameter, surface_tension = 0.072, density = 1000, viscosity = 0.001):
-
-    return viscosity / (surface_tension * density * nozze_diameter) ** 0.5
-
 
 #P
     
@@ -353,10 +347,43 @@ def refineSMPSSpectra(spectra):
     return refinedSpectra
  
 
-def Reynolds(v, diameter, fluid_density=1.2, air_viscosity=1.72e-5):
-    return fluid_density * v * diameter / air_viscosity
 
 #S
+
+def Cut_Off_Diameter(nozzle_diameter, 
+                     gas_velocity,
+                     gas_viscosity=18.1e-6,
+                     particle_density=1000):
+    '''
+    Calculated the cut-off particle diameter (x_50) for impactors with circular nozzles meeting the design criteria.
+    The impactor has to meet Re=300...5000 and distance from nozzle exit to collection plate between 1 and 5.
+    
+    For round nozzles and impactors meeting the above stated design criteria, the Stk_50=0.24.
+    
+    Usually, the particle density is assumed to be 1000 kg/m³; hence, x_50 is the aerodynamic diameter.
+    
+    The equation is based on equation 5.24 in Hinds, 1999 (ISBN: 0-471-19410-7)
+    
+    All arguments must be passed in SI units!
+    '''
+
+    Stk_50 = 0.24
+    nominator = 9 * gas_viscosity * nozzle_diameter * Stk_50
+    denominator = particle_density * gas_velocity
+
+    C_C_x_50 = (nominator / denominator) ** 0.5
+
+    # Use interpolation to get x_50
+    x_interp = np.logspace(-9,-5, 1000)
+    slip_correction = cunningham_correction(x_interp)
+    y_interp = x_interp * slip_correction ** 0.5
+
+    x_50 = CubicSpline(y_interp, x_interp)(C_C_x_50)
+
+    return x_50
+
+
+
 def solve_temperature_depression(                                
                                 diffusion_coefficient,
                                 molar_mass,
@@ -419,9 +446,6 @@ def vapour_pressure(T, A, B, C):
 
 #W
 
-def Weber(velocity, nozzel_diameter, density = 1000, surface_tension = 0.072):
-    
-    return velocity ** 2 * nozzel_diameter * density / surface_tension
 
 
 #X
