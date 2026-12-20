@@ -32,6 +32,8 @@ or use the submodule directly with
 
 Instead of "aerosol_mechanics", you can use any other submodule.
 
+All functions are tested when implemented by comparing the results with examples or data found in the related literature.
+
 ## Submodules
 
 ## Overview

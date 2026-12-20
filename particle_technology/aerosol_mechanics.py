@@ -54,11 +54,6 @@ def calculate_voltage_from_diameter(diameter, sheathflow = 0.00025, DMA="3085"):
     else:
         return
 
-def electrical_mobility_from_diameter(diameter, air_viscosity=air_viscosity, number_of_charges=1):
-    
-
-    return number_of_charges * elementary_charge *cunningham_correction(diameter) / (3 * np.pi * air_viscosity * diameter)
-
 def calculate_voltage_from_time(measurementTime,
                     minVoltage = 16,
                     maxVoltage = 10000,
@@ -95,11 +90,6 @@ def cunningham_correction(diameter, meanfreepath = 66*10**(-9)):
         return (1 + (meanfreepath/diameter)*(2.514+0.8*np.exp(-0.55*diameter/meanfreepath)))
      
 
-def convertPSD(targetindex, currentindex, xVector, yVector):
-        
-        intervallWidth = [j-i for i,j in zip(xVector, yVector[1:])]
-        qtarget = [(x**(targetindex-currentindex)*q)/()]
-
 
 def charge_equilibrium_rate( bipolar_ion_mobility, bipolar_ion_concentration, t):
 
@@ -124,6 +114,39 @@ def calculate_upperBorder_mobility_from_voltage(voltage, aerosolflow, sheathflow
     slitdistance = get_slitdistance(DMAType)
 
     return (1+aerosolflow/sheathflow)*sheathflow/(2*math.pi*voltage*slitdistance)*math.log(radius2/radius1)
+
+
+def Cut_Off_Diameter(nozzle_diameter, 
+                     gas_velocity,
+                     gas_viscosity=18.1e-6,
+                     particle_density=1000):
+    '''
+    Calculated the cut-off particle diameter (x_50) for impactors with circular nozzles meeting the design criteria.
+    The impactor has to meet Re=300...5000 and distance from nozzle exit to collection plate between 1 and 5.
+    
+    For round nozzles and impactors meeting the above stated design criteria, the Stk_50=0.24.
+    
+    Usually, the particle density is assumed to be 1000 kg/m³; hence, x_50 is the aerodynamic diameter.
+    
+    The equation is based on equation 5.24 in Hinds, 1999 (ISBN: 0-471-19410-7)
+    
+    All arguments must be passed in SI units!
+    '''
+
+    Stk_50 = 0.24
+    nominator = 9 * gas_viscosity * nozzle_diameter * Stk_50
+    denominator = particle_density * gas_velocity
+
+    C_C_x_50 = (nominator / denominator) ** 0.5
+
+    # Use interpolation to get x_50
+    x_interp = np.logspace(-9,-5, 1000)
+    slip_correction = cunningham_correction(x_interp)
+    y_interp = x_interp * slip_correction ** 0.5
+
+    x_50 = CubicSpline(y_interp, x_interp)(C_C_x_50)
+
+    return x_50
 
 #D
 
@@ -159,10 +182,6 @@ def deposition_parameter_kappa(particle_diameter,
     return nominator / denominator
 
 
-def dummy (x,y):
-
-    return x**2+y**2
-
 def drag_force_stokes(particle_diameter, fluid_velocity, particle_velocity, fluid_viscosity=1.72e-5):
     
     return -3 * np.pi * fluid_viscosity * particle_diameter * (particle_velocity - fluid_velocity)/ cunningham_correction(particle_diameter) 
@@ -176,6 +195,13 @@ def droplet_evaporation_diffusion(x_droplet, T_droplet, p_droplet, p_ambient, T_
 
 
 #E
+
+
+def electrical_mobility_from_diameter(diameter, air_viscosity=air_viscosity, number_of_charges=1):
+    
+
+    return number_of_charges * elementary_charge *cunningham_correction(diameter) / (3 * np.pi * air_viscosity * diameter)
+
 
 def evaporation_dx(molecularMass, vapourpressure, kelvineffect, density, temperature, dt):
 
@@ -201,22 +227,6 @@ def evaporation_fm_dndt(temperature, p_d, p_ambient, droplet_diameter, molecular
 def fuchs_correction_diffusion(diameter, lambda_air = 66e-9):
     
     return ( 2 * lambda_air + diameter) / ( diameter + 5.33 * (lambda_air ** 2/ diameter) + 3.42 * lambda_air)   
-   
-
-def fillSpectra(spectra):
-    maxElements = 0
-    for i in spectra:
-        if(len(i)>maxElements):
-            maxElements = len(i) - 1
-    
-    filledSpectra = []
-    for i in spectra:
-        for j in range(len(i)-1, maxElements):
-            i.append(0)
-        filledSpectra.append(i)
-        
-    return filledSpectra
-
 
 
 def fuchs_correction(diameter, freemeanpath = 66e-9):
@@ -269,18 +279,11 @@ def get_timeacrossDMA(DMAType, sheathflow):
 
 
 #I
-  
-def interpolateDiameter(xVector, yVector, numberOfPoints = 97):
-    x_interpolated = np.logspace(math.log10(xVector[0]), math.log10(xVector[len(xVector)-1]), numberOfPoints)
-    print(len(xVector), len(x_interpolated), len(yVector))
-    return scipy.interpolate.interp1d(xVector,yVector, fill_value = "extrapolate")(x_interpolated)
-
 #J    
 #K
 
 def kelvin_effect(temperature, diameter, surfaceTension, molarMass, density):
     return np.exp(4*surfaceTension*molarMass/(density*8.314*temperature*diameter))
-
 
 #L
 #M
@@ -336,52 +339,7 @@ def rayleigh_limit(diameter, gamma = 0.072):
 
 
 
-def refineSMPSSpectra(spectra):
-    refinedSpectra = []
-    for j in spectra:
-        if(j.find("OK") == -1 and j.find("-1") == -1 and j.find("-") == -1):
-            j.replace("-1","")
-            j.replace("-","")
-            refinedSpectra.append(j)
-                
-    return refinedSpectra
- 
-
-
 #S
-
-def Cut_Off_Diameter(nozzle_diameter, 
-                     gas_velocity,
-                     gas_viscosity=18.1e-6,
-                     particle_density=1000):
-    '''
-    Calculated the cut-off particle diameter (x_50) for impactors with circular nozzles meeting the design criteria.
-    The impactor has to meet Re=300...5000 and distance from nozzle exit to collection plate between 1 and 5.
-    
-    For round nozzles and impactors meeting the above stated design criteria, the Stk_50=0.24.
-    
-    Usually, the particle density is assumed to be 1000 kg/m³; hence, x_50 is the aerodynamic diameter.
-    
-    The equation is based on equation 5.24 in Hinds, 1999 (ISBN: 0-471-19410-7)
-    
-    All arguments must be passed in SI units!
-    '''
-
-    Stk_50 = 0.24
-    nominator = 9 * gas_viscosity * nozzle_diameter * Stk_50
-    denominator = particle_density * gas_velocity
-
-    C_C_x_50 = (nominator / denominator) ** 0.5
-
-    # Use interpolation to get x_50
-    x_interp = np.logspace(-9,-5, 1000)
-    slip_correction = cunningham_correction(x_interp)
-    y_interp = x_interp * slip_correction ** 0.5
-
-    x_50 = CubicSpline(y_interp, x_interp)(C_C_x_50)
-
-    return x_50
-
 
 
 def solve_temperature_depression(                                
@@ -452,17 +410,6 @@ def vapour_pressure(T, A, B, C):
 #Y
 
 #Z
-
-def Z(d,z):
-    e0 = 1.602176634*10**(-19)
-    mu = 17.2*10**(-6)
-    n = 1
-    
-    fac = n*e0/(3*math.pi*mu) 
-    return  ((fac*cunningham_correction(d)/d)-z)**2
-    
-  
-
 
 def main():
 
