@@ -10,13 +10,27 @@ The repository is structured as follows: In the "particle_technolgy" you find th
 
 The installation as editable module allows you to edit the modules and all changes applied and can be used without having to install the module for every change. Hence, this repository can be used and changed quickly to fit your needs.
 
-The documentation for the functions (equations) of each submodule are found in /docs. In this README there is only an overview and description of the submodules.
+The documentation for the functions (equations) of each submodule are found in [/docs](docs/). In this README there is only an overview and description of the submodules.
 
 ## Installation
 
-Use the install_package script or run
+Run the installation script
+
+`./install_package.ps1`
+
+if you have a windows machine or run
 
 `pip install -e . --config-setting editable_mode=strict`
+
+After succesfull installation, you can use the module in any python file with
+
+`import particle_technology`
+
+or use the submodule directly with
+
+`import particle_technology.aerosol_mechanics`.
+
+Instead of "aerosol_mechanics", you can use any other submodule.
 
 ## Submodules
 
