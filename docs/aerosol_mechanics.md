@@ -82,21 +82,10 @@ The module defines the following physical constants:
 |----------|-------------|
 | [`Cut_Off_Diameter(nozzle_diameter, gas_velocity, gas_viscosity, particle_density)`](#cut-off-diameter) | Calculates cut-off diameter (x50) for impactors with circular nozzles |
 
-### Data Processing Functions
-
-| Function | Description |
-|----------|-------------|
-| [`convertPSD(targetindex, currentindex, xVector, yVector)`](#convertpsd) | Converts particle size distribution between different representations (incomplete) |
-| [`interpolateDiameter(xVector, yVector, numberOfPoints)`](#interpolatediameter) | Interpolates diameter values using logarithmic spacing |
-| [`fillSpectra(spectra)`](#fillspectra) | Fills spectra arrays to equal length with zeros |
-| [`refineSMPSSpectra(spectra)`](#refinesmpsspectra) | Refines SMPS spectra by removing invalid entries |
-
 ### Utility Functions
 
 | Function | Description |
 |----------|-------------|
-| [`dummy(x, y)`](#dummy) | Simple dummy function returning x² + y² |
-| [`Z(d, z)`](#z) | Objective function for mobility-to-diameter optimization |
 | [`main()`](#main) | Test function demonstrating various calculations |
 
 ---
