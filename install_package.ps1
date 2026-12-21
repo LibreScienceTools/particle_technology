@@ -97,7 +97,7 @@ if ($LASTEXITCODE -eq 0) {
 
     # Test the installation
     Write-Host "Testing installation..." -ForegroundColor Green
-    $TestResult = python -c "import openfoam_util; print('Success: openfoam_util imported correctly')" 2>&1
+    $TestResult = python -c "import particle_technology; print('Success: particle_technology imported correctly')" 2>&1
     if ($LASTEXITCODE -eq 0) {
         Write-Host $TestResult -ForegroundColor Green
         Write-Host ""
