@@ -7,6 +7,7 @@ setup(
     package_dir={"particle_technology": "./particle_technology"},
     py_modules=[
         "aerosol_mechanics",
-        "key_figures"
+        "key_figures",
+        "thermodynamics"
     ]
 )
