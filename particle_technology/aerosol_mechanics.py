@@ -12,6 +12,7 @@ elementary_charge = 1.602176633e-19
 air_viscosity = 1.72e-5
 boltzmann = 1.38e-23
 epsilon_0 = 8.85e-12
+avogadro_constant = 6.023e23
 
 
 
@@ -186,13 +187,6 @@ def drag_force_stokes(particle_diameter, fluid_velocity, particle_velocity, flui
     
     return -3 * np.pi * fluid_viscosity * particle_diameter * (particle_velocity - fluid_velocity)/ cunningham_correction(particle_diameter) 
 
-def droplet_evaporation_diffusion(x_droplet, T_droplet, p_droplet, p_ambient, T_ambient, D_v, M, rho_droplet):
-    '''Diffusion controlled evaporation dx/dt'''    
-    '''Returns dx/dt with x beeing the droplet diameter'''
-    fac = 4 * D_v * M / (rho_droplet * 8.314)
-    
-    return fac / x_droplet * (p_ambient / T_ambient - p_droplet / T_droplet) * fuchs_correction_diffusion(x_droplet)
-
 
 #E
 
@@ -213,9 +207,42 @@ def evaporation_dx(molecularMass, vapourpressure, kelvineffect, density, tempera
 
     return -nom/denom*dt
 
+def evaporation_rate_droplet_diffusion_dxdt(x_droplet, T_droplet, p_droplet, p_ambient, T_ambient, D_v, M, rho_droplet):
+    '''
+    Implementation of the diffusion limited droplet evaporation. Fuchs correction must be applied externally if necessary.
+    The implemented function is dx/dt = 4 * D_v * M / R * rho_droplet * d_droplet * (p_ambient / T_ambient - p_droplet / T_droplet).
+    '''    
+
+    fac = 4 * D_v * M / (rho_droplet * 8.314)
+    
+    return fac / x_droplet * (p_ambient / T_ambient - p_droplet / T_droplet)
+
+def evaporation_rate_droplet_diffusion_dndt(x_droplet, T_droplet, p_droplet, p_ambient, T_ambient, D_v):
+    '''
+    Implementation of the diffusion limited droplet evaporation. Fuchs correction must be applied externally if necessary.
+    The implemented function is dn/dt = 2 * pi * d_d * D_v / k * (p_ambient / T_ambient - p_droplet / T_droplet). Unit is #/s.
+    '''    
+
+    fac = 2 * np.pi * D_v / boltzmann  
+
+        
+    return fac * x_droplet * (p_ambient / T_ambient - p_droplet / T_droplet)
+
+
+
+def evaporation_rate_fm_dxdt(temperature, p_droplet, p_ambient, molar_mass, density, condensation_coefficient=1.0):
+
+    '''
+    Evaporation rate of the droplet diameter in the free molecular regime; Hence, the unit of the return value is m/s.
+    '''
+    nominator = 2 * molar_mass * condensation_coefficient * ( p_ambient - p_droplet )
+    denominator = density * avogadro_constant * ( 2 * np.pi * molar_mass * temperature / avogadro_constant * boltzmann )**0.5
+    return nominator / denominator
+
+
 def evaporation_fm_dndt(temperature, p_d, p_ambient, droplet_diameter, molecular_mass, condensation_coefficient=1.0):
 
-    '''Free molecular evaporation giving the net rate of arrival of molecules (#/s) for time step dt'''
+    '''Evaporation rate of the droplet diameter in the free molecular regime; Hence, the unit of the return value is #/s'''
 
     nominator = np.pi * droplet_diameter ** 2 * condensation_coefficient * (p_ambient - p_d)
     denominator = ( 2 * np.pi * molecular_mass * boltzmann * temperature) ** 0.5
@@ -229,9 +256,15 @@ def fuchs_correction_diffusion(diameter, lambda_air = 66e-9):
     return ( 2 * lambda_air + diameter) / ( diameter + 5.33 * (lambda_air ** 2/ diameter) + 3.42 * lambda_air)   
 
 
-def fuchs_correction(diameter, freemeanpath = 66e-9):
+def fuchs_sutugin_correction_free_molecular(diameter, freemeanpath = 66e-9):
+    
+    '''
+    This function implemention the Fuchs-Sutugin correction for droplet evaporation in the free molecular evaporation. This equation assumes the condensation coefficient to be unity.
+    The implemented function is 1.333 * Kn * ( 1 + Kn ) / ( 1 + 1.71 * Kn + 1.33 * Kn ** 2 ).
+    The function can be found in Qu, Davis, 2001, J. Aerosol Sci., doi: 10.1016/S0021-8502(00)00112-9.
+    '''
     knudsen_number = 2 * freemeanpath / diameter
-    return (1.33 * knudsen_number * (1 + knudsen_number)) / (1 + 1.71 * knudsen_number + 1.33 * knudsen_number ** 2)
+    return (1.333 * knudsen_number * (1 + knudsen_number)) / (1 + 1.71 * knudsen_number + 1.33 * knudsen_number ** 2)
 
 #G
 
@@ -384,15 +417,11 @@ def temperature_depression(T_droplet,
                            diffusion_coefficient,
                            molar_mass,
                            enthalpy_of_vaporization,
-                           heat_conductivity,
-                           droplet_size,
-                           surfaceTension,
-                           density):
+                           heat_conductivity):
     
     fac = (diffusion_coefficient * molar_mass / ( heat_conductivity * 8.314) )
     
-    K = kelvin_effect(T_droplet, droplet_size, surfaceTension, molar_mass, density)
-    return fac * enthalpy_of_vaporization * (p_droplet * K / T_droplet - p_ambient / T_ambient)
+    return fac * enthalpy_of_vaporization * (p_droplet / T_droplet - p_ambient / T_ambient)
 
 #U
 

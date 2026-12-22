@@ -1,5 +1,8 @@
+import numpy as np
+import matplotlib.pyplot as plt
+from scipy.optimize import fsolve
 import particle_technology.aerosol_mechanics as aerosol_mechanics
-
+from particle_technology.thermodynamics import antoine_equation
 
 target_tolerance = 0.05
 
@@ -16,7 +19,8 @@ def test_Cut_Off_Diameter():
     test_successful = (tol < target_tolerance)
     print(f"Deviation from result is {tol*100:.2f}. Test successful: {test_successful}.\n5% deviation is allowed")
     return test_successful
-    
+
+
 if __name__=="__main__":
 
     print("="*60)
